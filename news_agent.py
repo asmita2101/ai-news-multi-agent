@@ -98,7 +98,7 @@ task_write = Task(
 )
 
 # ==========================================
-# 5. CREW RUN KARUN MULTI-USER BROADCAST KARUYA
+# 5. CREW RUN KARUN AUTO-SUBSCRIBER BROADCAST KARUYA
 # ==========================================
 
 ai_news_crew = Crew(
@@ -113,20 +113,38 @@ result = ai_news_crew.kickoff()
 
 final_message = str(result)
 
-# Comma ne vegle kelele saglyanche Chat IDs gheu (Multi-User Support)
-chat_ids = str(TELEGRAM_CHAT_ID).split(",")
-telegram_url = "https://" + "api.telegram.org" + "/bot" + str(TELEGRAM_BOT_TOKEN) + "/sendMessage"
+base_url = "https://" + "api.telegram.org" + "/bot" + str(TELEGRAM_BOT_TOKEN)
 
-for cid in chat_ids:
-    clean_id = cid.strip()
-    if clean_id:
-        payload = {
-            "chat_id": clean_id,
-            "text": final_message[:4000],
-            "disable_web_page_preview": True
-        }
-        res = requests.post(telegram_url, json=payload)
-        if res.status_code == 200:
-            print(f"✅ Yashasvi! Message pathavla gela: {clean_id}")
-        else:
-            print(f"❌ Error ({clean_id}): {res.text}")
+# 1. Tumcha swatahcha Chat ID list madhe thevu
+subscriber_ids = set()
+if TELEGRAM_CHAT_ID:
+    for cid in str(TELEGRAM_CHAT_ID).split(","):
+        if cid.strip():
+            subscriber_ids.add(cid.strip())
+
+# 2. Bot la /start kelelya saglya friends che Chat IDs aapoaap shodhuya!
+try:
+    updates_res = requests.get(f"{base_url}/getUpdates").json()
+    if updates_res.get("ok"):
+        for update in updates_res.get("result", []):
+            msg = update.get("message", {})
+            chat_id = msg.get("chat", {}).get("id")
+            if chat_id:
+                subscriber_ids.add(str(chat_id))
+except Exception as e:
+    print(f"⚠️ Subscribers shodhnyat choti adchan: {e}")
+
+print(f"📢 Ekun {len(subscriber_ids)} lokanna news pathavat ahe...")
+
+# 3. Saglyanna ekatra news pathavuya!
+for cid in subscriber_ids:
+    payload = {
+        "chat_id": cid,
+        "text": final_message[:4000],
+        "disable_web_page_preview": True
+    }
+    res = requests.post(f"{base_url}/sendMessage", json=payload)
+    if res.status_code == 200:
+        print(f"✅ Yashasvi! Message pathavla gela: {cid}")
+    else:
+        print(f"❌ Error ({cid}): {res.text}")
