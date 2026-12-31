@@ -98,7 +98,7 @@ task_write = Task(
 )
 
 # ==========================================
-# 5. CREW RUN KARUN DIRECTLY TELEGRAM PATHAVUYA
+# 5. CREW RUN KARUN MULTI-USER BROADCAST KARUYA
 # ==========================================
 
 ai_news_crew = Crew(
@@ -113,15 +113,20 @@ result = ai_news_crew.kickoff()
 
 final_message = str(result)
 
+# Comma ne vegle kelele saglyanche Chat IDs gheu (Multi-User Support)
+chat_ids = str(TELEGRAM_CHAT_ID).split(",")
 telegram_url = "https://" + "api.telegram.org" + "/bot" + str(TELEGRAM_BOT_TOKEN) + "/sendMessage"
-payload = {
-    "chat_id": TELEGRAM_CHAT_ID,
-    "text": final_message[:4000],
-    "disable_web_page_preview": True
-}
 
-res = requests.post(telegram_url, json=payload)
-if res.status_code == 200:
-    print("\n✅ 100% YASHASVI! Cloud varun mobile Telegram var taza news message pathavla gela!")
-else:
-    print("\n❌ Telegram Error:", res.text)
+for cid in chat_ids:
+    clean_id = cid.strip()
+    if clean_id:
+        payload = {
+            "chat_id": clean_id,
+            "text": final_message[:4000],
+            "disable_web_page_preview": True
+        }
+        res = requests.post(telegram_url, json=payload)
+        if res.status_code == 200:
+            print(f"✅ Yashasvi! Message pathavla gela: {clean_id}")
+        else:
+            print(f"❌ Error ({clean_id}): {res.text}")
